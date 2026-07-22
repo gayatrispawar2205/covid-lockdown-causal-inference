@@ -1,0 +1,4 @@
+data/owid-covid-data.csv
+venv/
+__pycache__/
+.streamlit/

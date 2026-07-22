@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Causal Effect of Lockdown Policy — Nordic DiD Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#F5F6F1;
+    --panel:#FFFFFF;
+    --ink:#1B2430;
+    --ink-soft:#5B6472;
+    --treated:#2B6E76;
+    --treated-fill:rgba(43,110,118,0.14);
+    --control:#A6503D;
+    --gold:#B8862E;
+    --grid:#DDDFD6;
+    --notsig:#AEB2AA;
+    --notsig-fill:rgba(174,178,170,0.16);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:0 24px 100px;}
+
+  /* HERO */
+  .hero{padding:72px 0 40px;border-bottom:1px solid var(--grid);}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--treated);
+    margin-bottom:18px;
+  }
+  h1{
+    font-family:'Newsreader',serif;
+    font-weight:500;
+    font-size:44px;
+    line-height:1.15;
+    margin:0 0 20px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{
+    font-style:italic;
+    color:var(--treated);
+  }
+  .dek{
+    font-size:17px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    max-width:640px;
+    margin:0 0 36px;
+  }
+  .stat-row{display:flex;gap:0;border-top:1px solid var(--grid);}
+  .stat{
+    flex:1;
+    padding:20px 20px 0;
+    border-right:1px solid var(--grid);
+  }
+  .stat:last-child{border-right:none;}
+  .stat-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:26px;
+    font-weight:600;
+    color:var(--treated);
+  }
+  .stat-label{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:4px;
+    line-height:1.4;
+  }
+
+  section{padding:52px 0;border-bottom:1px solid var(--grid);}
+  section:last-of-type{border-bottom:none;}
+  h2{
+    font-family:'Newsreader',serif;
+    font-weight:500;
+    font-size:26px;
+    margin:0 0 16px;
+  }
+  p.body-text{font-size:15.5px;line-height:1.7;color:var(--ink-soft);max-width:680px;}
+
+  .design-cards{display:flex;gap:16px;margin-top:24px;flex-wrap:wrap;}
+  .card{
+    flex:1;
+    min-width:220px;
+    background:var(--panel);
+    border:1px solid var(--grid);
+    border-radius:var(--radius);
+    padding:20px 22px;
+  }
+  .card .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .card .tag.t{color:var(--treated);}
+  .card .tag.c{color:var(--control);}
+  .card .names{font-size:15px;font-weight:600;margin-top:8px;}
+  .card .sub{font-size:13px;color:var(--ink-soft);margin-top:6px;line-height:1.5;}
+
+  /* TABS */
+  .tabs{display:flex;gap:8px;margin:28px 0 0;flex-wrap:wrap;}
+  .tab{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    padding:10px 16px;
+    border-radius:999px;
+    border:1px solid var(--grid);
+    background:var(--panel);
+    color:var(--ink-soft);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .tab:hover{border-color:var(--treated);color:var(--ink);}
+  .tab.active{
+    background:var(--ink);
+    color:#fff;
+    border-color:var(--ink);
+  }
+
+  .chart-panel{
+    background:var(--panel);
+    border:1px solid var(--grid);
+    border-radius:var(--radius);
+    padding:24px 24px 12px;
+    margin-top:16px;
+  }
+  .chart-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+  .chart-title{font-size:14px;font-weight:600;}
+  .chart-sub{font-size:12.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  canvas{max-height:340px;}
+
+  .result-strip{
+    display:flex;
+    gap:16px;
+    margin-top:18px;
+    flex-wrap:wrap;
+  }
+  .result-box{
+    flex:1;
+    min-width:180px;
+    border-radius:10px;
+    padding:14px 16px;
+    border:1px solid var(--grid);
+  }
+  .result-box.sig{border-color:var(--treated);background:var(--treated-fill);}
+  .result-box.notsig{border-color:var(--notsig);background:var(--notsig-fill);}
+  .result-box .rlabel{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  .result-box .rval{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;margin-top:4px;}
+  .interpretation{
+    margin-top:16px;
+    font-size:14.5px;
+    line-height:1.6;
+    color:var(--ink);
+    padding:14px 16px;
+    background:var(--bg);
+    border-radius:10px;
+    border-left:3px solid var(--gold);
+  }
+
+  /* Parallel trends */
+  .trend-bars{margin-top:24px;}
+  .trend-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;}
+  .trend-name{width:90px;font-size:13px;font-weight:600;flex-shrink:0;}
+  .trend-track{flex:1;height:10px;background:var(--grid);border-radius:6px;overflow:hidden;}
+  .trend-fill{height:100%;background:var(--treated);border-radius:6px;}
+  .trend-val{width:70px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink-soft);flex-shrink:0;}
+
+  ul.limits{list-style:none;padding:0;margin:20px 0 0;}
+  ul.limits li{
+    position:relative;
+    padding-left:22px;
+    margin-bottom:14px;
+    font-size:14.5px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    max-width:680px;
+  }
+  ul.limits li::before{
+    content:"—";
+    position:absolute;
+    left:0;
+    color:var(--control);
+  }
+
+  footer{padding:36px 0 0;font-size:12.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  footer a{color:var(--treated);}
+
+  @media (max-width:640px){
+    h1{font-size:32px;}
+    .stat-row{flex-wrap:wrap;}
+    .stat{flex:1 1 50%;border-bottom:1px solid var(--grid);padding-bottom:16px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Causal Inference Case Study — Difference-in-Differences</div>
+    <h1>Did lockdown <em>cause</em> fewer<br>COVID-19 cases — or just<br>correlate with them?</h1>
+    <p class="dek">Denmark, Norway, and Finland imposed strict lockdowns within days of each other in March 2020. Sweden did not. Using this natural experiment, this study isolates the causal effect of lockdown policy from the confound that governments usually raise stringency <em>because</em> cases are already rising.</p>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-num">−22.0</div><div class="stat-label">fewer new cases per million/day in lockdown countries</div></div>
+      <div class="stat"><div class="stat-num">p < .001</div><div class="stat-label">extended-window estimate, HC1 robust SE</div></div>
+      <div class="stat"><div class="stat-num">4</div><div class="stat-label">countries — Sweden vs. Denmark, Norway, Finland</div></div>
+      <div class="stat"><div class="stat-num">3</div><div class="stat-label">specifications tested, incl. a placebo check</div></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>The design</h2>
+    <p class="body-text">A standard Difference-in-Differences setup compares outcome changes between a treated and control group, before and after an intervention. The Nordic countries are an unusually clean natural experiment: comparable healthcare systems, demographics, and pre-pandemic trajectories — but a sharp policy split in mid-March 2020.</p>
+    <div class="design-cards">
+      <div class="card">
+        <div class="tag t">Treatment group</div>
+        <div class="names">Denmark, Norway, Finland</div>
+        <div class="sub">Raised stringency index sharply around March 12, 2020</div>
+      </div>
+      <div class="card">
+        <div class="tag c">Control group</div>
+        <div class="names">Sweden</div>
+        <div class="sub">Did not impose a comparable lockdown</div>
+      </div>
+      <div class="card">
+        <div class="tag">Outcome</div>
+        <div class="names">New cases, smoothed / million</div>
+        <div class="sub">Our World in Data, daily country-level series</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Three specifications, one honest story</h2>
+    <p class="body-text">The first specification found nothing. Rather than discard it, it's the reason the second specification exists — COVID's incubation period plus reporting lag means a policy's effect on <em>confirmed cases</em> doesn't appear for 2–3 weeks. The placebo test then checks that the extended-window result isn't just a spurious trend gap.</p>
+
+    <div class="tabs">
+      <button class="tab active" data-spec="short">Naive: short window</button>
+      <button class="tab" data-spec="extended">Extended window</button>
+      <button class="tab" data-spec="placebo">Placebo test</button>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title" id="chart-title">Mar 12 – Apr 15, 2020</div>
+        <div class="chart-sub" id="chart-sub">event date → 2020-03-12</div>
+      </div>
+      <canvas id="mainChart"></canvas>
+    </div>
+
+    <div class="result-strip" id="result-strip">
+      <div class="result-box" id="box-coef">
+        <div class="rlabel">DiD coefficient</div>
+        <div class="rval" id="val-coef">+1.42</div>
+      </div>
+      <div class="result-box" id="box-p">
+        <div class="rlabel">p-value</div>
+        <div class="rval" id="val-p">0.634</div>
+      </div>
+      <div class="result-box" id="box-verdict">
+        <div class="rlabel">Verdict</div>
+        <div class="rval" id="val-verdict">Not significant</div>
+      </div>
+    </div>
+
+    <div class="interpretation" id="interpretation">
+      A one-month window after the lockdown shows no detectable difference between the two groups — plausible, since case counts lag actual transmission by 2–3 weeks.
+    </div>
+  </section>
+
+  <section>
+    <h2>Checking parallel trends</h2>
+    <p class="body-text">DiD is only valid if treated and control groups were on similar trajectories before treatment. Pre-treatment slopes (new cases/million/day, Feb 15 – Mar 11) were small and of comparable magnitude across all four countries — not identical, but reasonably close.</p>
+    <div class="trend-bars" id="trend-bars"></div>
+  </section>
+
+  <section>
+    <h2>Limitations</h2>
+    <ul class="limits">
+      <li>Four countries is a small sample — standard errors likely understate true uncertainty; no clustering was possible with this few units.</li>
+      <li>Pre-treatment trends were similar but not identical — a synthetic control method could construct a more precise counterfactual.</li>
+      <li>Case counts are sensitive to testing capacity, which changed over this period and isn't controlled for here.</li>
+      <li>This design estimates the effect of the full policy bundle enacted around March 12, not any single measure in isolation.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Data: Our World in Data COVID-19 dataset (github.com/owid/covid-19-data) · Method: Difference-in-Differences, HC1 robust SE · Full code &amp; reproducible pipeline in the accompanying repository.
+  </footer>
+
+</div>
+
+<script>
+const FULL = {"dates": ["2020-02-15", "2020-02-16", "2020-02-17", "2020-02-18", "2020-02-19", "2020-02-20", "2020-02-21", "2020-02-22", "2020-02-23", "2020-02-24", "2020-02-25", "2020-02-26", "2020-02-27", "2020-02-28", "2020-02-29", "2020-03-01", "2020-03-02", "2020-03-03", "2020-03-04", "2020-03-05", "2020-03-06", "2020-03-07", "2020-03-08", "2020-03-09", "2020-03-10", "2020-03-11", "2020-03-12", "2020-03-13", "2020-03-14", "2020-03-15", "2020-03-16", "2020-03-17", "2020-03-18", "2020-03-19", "2020-03-20", "2020-03-21", "2020-03-22", "2020-03-23", "2020-03-24", "2020-03-25", "2020-03-26", "2020-03-27", "2020-03-28", "2020-03-29", "2020-03-30", "2020-03-31", "2020-04-01", "2020-04-02", "2020-04-03", "2020-04-04", "2020-04-05", "2020-04-06", "2020-04-07", "2020-04-08", "2020-04-09", "2020-04-10", "2020-04-11", "2020-04-12", "2020-04-13", "2020-04-14", "2020-04-15", "2020-04-16", "2020-04-17", "2020-04-18", "2020-04-19", "2020-04-20", "2020-04-21", "2020-04-22", "2020-04-23", "2020-04-24", "2020-04-25", "2020-04-26", "2020-04-27", "2020-04-28", "2020-04-29", "2020-04-30", "2020-05-01", "2020-05-02", "2020-05-03", "2020-05-04", "2020-05-05", "2020-05-06", "2020-05-07", "2020-05-08", "2020-05-09", "2020-05-10", "2020-05-11", "2020-05-12", "2020-05-13", "2020-05-14", "2020-05-15", "2020-05-16", "2020-05-17", "2020-05-18", "2020-05-19", "2020-05-20", "2020-05-21", "2020-05-22", "2020-05-23", "2020-05-24", "2020-05-25", "2020-05-26", "2020-05-27", "2020-05-28", "2020-05-29", "2020-05-30", "2020-05-31"], "treated": [0.0, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 2.53, 2.53, 2.53, 2.53, 2.53, 2.53, 2.53, 22.37, 22.37, 22.37, 22.37, 22.37, 22.37, 22.37, 23.05, 23.05, 23.05, 23.05, 23.05, 23.05, 23.05, 32.0, 32.0, 32.0, 32.0, 32.0, 32.0, 32.0, 32.41, 32.41, 32.41, 32.41, 32.41, 32.41, 32.41, 28.45, 28.45, 28.45, 28.45, 28.45, 28.45, 28.45, 21.41, 21.41, 21.41, 21.41, 21.41, 21.41, 21.41, 18.75, 18.75, 18.75, 18.75, 18.75, 18.75, 18.75, 14.19, 14.19, 14.19, 14.19, 14.19, 14.19, 14.19, 11.8, 11.8, 11.8, 11.8, 11.8, 11.8, 11.8, 7.15, 7.15, 7.15, 7.15, 7.15, 7.15, 7.15, 5.36, 5.36, 5.36, 5.36, 5.36, 5.36, 5.36, 4.07], "control": [0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 2.25, 2.25, 2.25, 2.25, 2.25, 2.25, 2.25, 11.1, 11.1, 11.1, 11.1, 11.1, 11.1, 11.1, 11.92, 11.92, 11.92, 11.92, 11.92, 11.92, 11.92, 24.45, 24.45, 24.45, 24.45, 24.45, 24.45, 24.45, 43.17, 43.17, 43.17, 43.17, 43.17, 43.17, 43.17, 49.26, 49.26, 49.26, 49.26, 49.26, 49.26, 49.26, 52.14, 52.14, 52.14, 52.14, 52.14, 52.14, 52.14, 58.45, 58.45, 58.45, 58.45, 58.45, 58.45, 58.45, 52.73, 52.73, 52.73, 52.73, 52.73, 52.73, 52.73, 56.33, 56.33, 56.33, 56.33, 56.33, 56.33, 56.33, 52.98, 52.98, 52.98, 52.98, 52.98, 52.98, 52.98, 50.51, 50.51, 50.51, 50.51, 50.51, 50.51, 50.51, 57.55], "counterfactual": [0.08, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 2.32, 2.32, 2.32, 2.32, 2.32, 2.32, 2.32, 11.17, 11.17, 11.17, 11.17, 11.17, 11.17, 11.17, 11.99, 11.99, 11.99, 11.99, 11.99, 11.99, 11.99, 24.52, 24.52, 24.52, 24.52, 24.52, 24.52, 24.52, 43.24, 43.24, 43.24, 43.24, 43.24, 43.24, 43.24, 49.33, 49.33, 49.33, 49.33, 49.33, 49.33, 49.33, 52.21, 52.21, 52.21, 52.21, 52.21, 52.21, 52.21, 58.52, 58.52, 58.52, 58.52, 58.52, 58.52, 58.52, 52.8, 52.8, 52.8, 52.8, 52.8, 52.8, 52.8, 56.4, 56.4, 56.4, 56.4, 56.4, 56.4, 56.4, 53.05, 53.05, 53.05, 53.05, 53.05, 53.05, 53.05, 50.58, 50.58, 50.58, 50.58, 50.58, 50.58, 50.58, 57.62], "event_date": "2020-03-12", "short_window_end": "2020-04-15", "placebo_date": "2020-02-24", "results": {"short": {"coef": 1.416, "p": 0.634}, "extended": {"coef": -21.986, "p": 7.95e-24}, "placebo": {"coef": 0.095, "p": 0.741}}, "parallel_trends": {"Sweden": {"slope": 0.0723, "level": 0.39}, "Denmark": {"slope": 0.0163, "level": 0.09}, "Norway": {"slope": 0.141, "level": 0.8}, "Finland": {"slope": 0.0891, "level": 0.49}}};
+const PLACEBO = {"dates": ["2020-02-15", "2020-02-16", "2020-02-17", "2020-02-18", "2020-02-19", "2020-02-20", "2020-02-21", "2020-02-22", "2020-02-23", "2020-02-24", "2020-02-25", "2020-02-26", "2020-02-27", "2020-02-28", "2020-02-29", "2020-03-01", "2020-03-02", "2020-03-03", "2020-03-04", "2020-03-05", "2020-03-06", "2020-03-07", "2020-03-08", "2020-03-09", "2020-03-10", "2020-03-11"], "treated": [0.0, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 2.53, 2.53, 2.53, 2.53], "control": [0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 2.25, 2.25, 2.25, 2.25], "counterfactual": [0.02, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 2.26, 2.26, 2.26, 2.26]};
+
+const specs = {
+  short: {
+    dates: FULL.dates.filter(d => d <= FULL.short_window_end),
+    idx: FULL.dates.filter(d => d <= FULL.short_window_end).length,
+    eventDate: FULL.event_date,
+    title: 'Mar 12 – Apr 15, 2020',
+    sub: 'event date → 2020-03-12',
+    coef: FULL.results.short.coef,
+    p: FULL.results.short.p,
+    interp: "A one-month window after the lockdown shows no detectable difference between the two groups — plausible, since case counts lag actual transmission by 2–3 weeks.",
+    dataset: 'full'
+  },
+  extended: {
+    dates: FULL.dates,
+    idx: FULL.dates.length,
+    eventDate: FULL.event_date,
+    title: 'Mar 12 – May 31, 2020',
+    sub: 'event date → 2020-03-12, accounts for reporting lag',
+    coef: FULL.results.extended.coef,
+    p: FULL.results.extended.p,
+    interp: "Extending the post-period to allow for incubation and reporting lag reveals a large, statistically significant gap: lockdown countries averaged ~22 fewer new cases per million per day than Sweden by late May 2020.",
+    dataset: 'full'
+  },
+  placebo: {
+    dates: PLACEBO.dates,
+    idx: PLACEBO.dates.length,
+    eventDate: FULL.placebo_date,
+    title: 'Feb 15 – Mar 11, 2020 (pre-treatment only)',
+    sub: 'fake event date → 2020-02-24',
+    coef: FULL.results.placebo.coef,
+    p: FULL.results.placebo.p,
+    interp: "Re-running the same design with a fake event date, using only genuine pre-treatment data, finds no effect — as it should. This supports the extended-window result being real, not a spurious trend gap between groups.",
+    dataset: 'placebo'
+  }
+};
+
+let chart;
+
+function render(specKey){
+  const s = specs[specKey];
+  const src = s.dataset === 'full' ? FULL : PLACEBO;
+  const n = s.idx;
+  const dates = src.dates.slice(0, n);
+  const treated = src.treated.slice(0, n);
+  const control = src.control.slice(0, n);
+  const counterfactual = src.counterfactual.slice(0, n);
+  const eventIdx = dates.indexOf(s.eventDate);
+  const sig = s.p < 0.05;
+
+  document.getElementById('chart-title').textContent = s.title;
+  document.getElementById('chart-sub').textContent = s.sub;
+  document.getElementById('val-coef').textContent = (s.coef>0?'+':'') + s.coef.toFixed(2);
+  document.getElementById('val-p').textContent = s.p < 0.001 ? s.p.toExponential(2) : s.p.toFixed(3);
+  document.getElementById('val-verdict').textContent = sig ? 'Significant' : 'Not significant';
+  document.getElementById('interpretation').textContent = s.interp;
+
+  ['box-coef','box-p','box-verdict'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.classList.remove('sig','notsig');
+    el.classList.add(sig ? 'sig' : 'notsig');
+  });
+
+  const fillColor = sig ? 'rgba(43,110,118,0.16)' : 'rgba(174,178,170,0.18)';
+  const treatedColor = sig ? '#2B6E76' : '#8A8F86';
+
+  const eventLinePlugin = {
+    id: 'eventLine',
+    afterDraw(c){
+      if(eventIdx < 0) return;
+      const xScale = c.scales.x;
+      const x = xScale.getPixelForValue(eventIdx);
+      const ctx = c.ctx;
+      ctx.save();
+      ctx.strokeStyle = '#B8862E';
+      ctx.setLineDash([4,4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, c.chartArea.top);
+      ctx.lineTo(x, c.chartArea.bottom);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+
+  if(chart) chart.destroy();
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  chart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: dates,
+      datasets:[
+        {
+          label:'Treated — actual',
+          data: treated,
+          borderColor:'#2B6E76',
+          backgroundColor:'transparent',
+          borderWidth:2.5,
+          pointRadius:0,
+          tension:0
+        },
+        {
+          label:'Control (Sweden) — actual',
+          data: control,
+          borderColor:'#A6503D',
+          backgroundColor:'transparent',
+          borderWidth:2.5,
+          pointRadius:0,
+          tension:0
+        },
+        {
+          label:'Treated — counterfactual',
+          data: counterfactual,
+          borderColor: treatedColor,
+          borderDash:[5,4],
+          backgroundColor: fillColor,
+          borderWidth:1.75,
+          pointRadius:0,
+          fill:'-2',
+          tension:0
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      aspectRatio:2.4,
+      interaction:{mode:'index', intersect:false},
+      plugins:{
+        legend:{
+          position:'bottom',
+          labels:{font:{family:"'Inter'",size:11.5}, boxWidth:14, usePointStyle:true, pointStyle:'line'}
+        },
+        tooltip:{
+          titleFont:{family:"'IBM Plex Mono'", size:11},
+          bodyFont:{family:"'IBM Plex Mono'", size:11}
+        }
+      },
+      scales:{
+        x:{
+          grid:{color:'#EAEBE5'},
+          ticks:{font:{family:"'IBM Plex Mono'", size:10}, maxTicksLimit:8, color:'#5B6472'}
+        },
+        y:{
+          title:{display:true, text:'New cases (smoothed) / million', font:{family:"'Inter'", size:11}, color:'#5B6472'},
+          grid:{color:'#EAEBE5'},
+          ticks:{font:{family:"'IBM Plex Mono'", size:10}, color:'#5B6472'}
+        }
+      }
+    },
+    plugins:[eventLinePlugin]
+  });
+}
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    render(tab.dataset.spec);
+  });
+});
+
+// Parallel trends bars
+const trendWrap = document.getElementById('trend-bars');
+const maxSlope = Math.max(...Object.values(FULL.parallel_trends).map(v=>v.slope));
+Object.entries(FULL.parallel_trends).forEach(([name, v])=>{
+  const row = document.createElement('div');
+  row.className = 'trend-row';
+  row.innerHTML = `
+    <div class="trend-name">${name}</div>
+    <div class="trend-track"><div class="trend-fill" style="width:${(v.slope/maxSlope*100).toFixed(0)}%"></div></div>
+    <div class="trend-val">${v.slope.toFixed(4)}/day</div>
+  `;
+  trendWrap.appendChild(row);
+});
+
+render('short');
+</script>
+</body>
+</html>
